@@ -1,0 +1,10 @@
+{
+  "APP_ENV": "production",
+  "API_BASE_URL": "https://api.example.com/api",
+  "WS_BASE_URL": "https://api.example.com/live",
+  "ENABLE_PREVIEW_AUTH": "false",
+  "GOOGLE_CLIENT_ID": "",
+  "GOOGLE_SERVER_CLIENT_ID": "",
+  "APPLE_SERVICE_ID": "",
+  "APPLE_REDIRECT_URL": ""
+}

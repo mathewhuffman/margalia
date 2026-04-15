@@ -1,0 +1,269 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AuthProvider {
+  GOOGLE
+  APPLE
+}
+
+enum SessionPlatform {
+  WEB
+  IOS
+  ANDROID
+  UNKNOWN
+}
+
+enum BookMetadataSource {
+  MANUAL
+  OPEN_LIBRARY
+}
+
+enum ThoughtVisibilityType {
+  PRIVATE
+  FRIENDS
+  SELECTED_FRIENDS
+  BOOK_CLUBS
+  PUBLIC
+}
+
+enum ThoughtMediaType {
+  IMAGE
+  VOICE
+}
+
+enum ThoughtTagType {
+  EMOTION
+  THEME
+}
+
+model User {
+  id                  String            @id @default(cuid())
+  email               String            @unique
+  name                String
+  avatarUrl           String?
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+  oauthIdentities     OAuthIdentity[]
+  sessions            Session[]
+  ownedBookClubs      BookClub[]        @relation("BookClubOwner")
+  bookClubMemberships BookClubMember[]
+  userBooks           UserBook[]
+  readingProgress     ReadingProgress[]
+  chapterThoughts     ChapterThought[]
+}
+
+model OAuthIdentity {
+  id             String       @id @default(cuid())
+  userId         String
+  provider       AuthProvider
+  providerUserId String
+  email          String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerUserId])
+  @@index([userId])
+}
+
+model Session {
+  id               String          @id @default(cuid())
+  userId           String
+  refreshTokenHash String
+  platform         SessionPlatform @default(UNKNOWN)
+  userAgent        String?
+  ipAddress        String?
+  expiresAt        DateTime
+  lastUsedAt       DateTime        @default(now())
+  createdAt        DateTime        @default(now())
+  revokedAt        DateTime?
+  user             User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+}
+
+model Book {
+  id                String             @id @default(cuid())
+  title             String
+  author            String
+  coverUrl          String?
+  description       String?
+  publishedYear     Int?
+  hasChapters       Boolean            @default(false)
+  metadataSource    BookMetadataSource @default(MANUAL)
+  metadataKey       String?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  chapters          Chapter[]
+  activeInBookClubs BookClub[]         @relation("BookClubActiveBook")
+  userBooks         UserBook[]
+  readingProgress   ReadingProgress[]
+  chapterThoughts   ChapterThought[]
+
+  @@unique([metadataSource, metadataKey])
+  @@index([title])
+  @@index([author])
+  @@index([hasChapters, updatedAt])
+}
+
+model Chapter {
+  id              String            @id @default(cuid())
+  bookId          String
+  number          Int
+  title           String
+  pageStart       Int?
+  pageEnd         Int?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  book            Book              @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  readingProgress ReadingProgress[]
+  chapterThoughts ChapterThought[]
+
+  @@unique([bookId, number])
+  @@index([bookId])
+}
+
+enum BookClubMemberRole {
+  OWNER
+  MEMBER
+}
+
+model BookClub {
+  id           String           @id @default(cuid())
+  name         String           @db.VarChar(120)
+  ownerId      String
+  activeBookId String?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  owner        User             @relation("BookClubOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  activeBook   Book?            @relation("BookClubActiveBook", fields: [activeBookId], references: [id], onDelete: SetNull)
+  members      BookClubMember[]
+
+  @@index([ownerId])
+  @@index([activeBookId])
+}
+
+model BookClubMember {
+  id        String             @id @default(cuid())
+  clubId    String
+  userId    String
+  role      BookClubMemberRole @default(MEMBER)
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+  club      BookClub           @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([clubId, userId])
+  @@index([userId])
+  @@index([clubId, role])
+}
+
+enum UserBookStatus {
+  READING
+  COMPLETED
+  WISHLIST
+}
+
+model UserBook {
+  id              String           @id @default(cuid())
+  userId          String
+  bookId          String
+  status          UserBookStatus   @default(READING)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  book            Book             @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  readingProgress ReadingProgress?
+
+  @@unique([userId, bookId])
+  @@index([userId, status])
+  @@index([bookId])
+}
+
+model ReadingProgress {
+  id               String   @id @default(cuid())
+  userBookId       String   @unique
+  userId           String
+  bookId           String
+  currentChapterId String?
+  currentPage      Int?
+  progressPercent  Float    @default(0)
+  startedAt        DateTime @default(now())
+  lastReadAt       DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  userBook         UserBook @relation(fields: [userBookId], references: [id], onDelete: Cascade)
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  book             Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  currentChapter   Chapter? @relation(fields: [currentChapterId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, bookId])
+  @@index([userId, lastReadAt])
+}
+
+model ChapterThought {
+  id                String                @id @default(cuid())
+  userId            String
+  bookId            String
+  chapterId         String?
+  pageNumber        Int?
+  textContent       String
+  visibilityType    ThoughtVisibilityType
+  visibilityTargets Json?
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
+  user              User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  book              Book                  @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  chapter           Chapter?              @relation(fields: [chapterId], references: [id], onDelete: SetNull)
+  media             ThoughtMedia[]
+  highlights        ThoughtHighlight[]
+  tags              ThoughtTag[]
+
+  @@index([bookId, chapterId, createdAt])
+  @@index([userId])
+  @@index([bookId, createdAt])
+}
+
+model ThoughtMedia {
+  id               String           @id @default(cuid())
+  thoughtId        String
+  type             ThoughtMediaType
+  storageKey       String
+  contentType      String?
+  originalFileName String?
+  createdAt        DateTime         @default(now())
+  thought          ChapterThought   @relation(fields: [thoughtId], references: [id], onDelete: Cascade)
+
+  @@index([thoughtId])
+  @@index([storageKey])
+}
+
+model ThoughtHighlight {
+  id         String         @id @default(cuid())
+  thoughtId  String
+  text       String
+  startIndex Int?
+  endIndex   Int?
+  createdAt  DateTime       @default(now())
+  thought    ChapterThought @relation(fields: [thoughtId], references: [id], onDelete: Cascade)
+
+  @@index([thoughtId])
+}
+
+model ThoughtTag {
+  id        String         @id @default(cuid())
+  thoughtId String
+  type      ThoughtTagType
+  label     String         @db.VarChar(60)
+  createdAt DateTime       @default(now())
+  thought   ChapterThought @relation(fields: [thoughtId], references: [id], onDelete: Cascade)
+
+  @@unique([thoughtId, type, label])
+  @@index([thoughtId])
+}

@@ -1,0 +1,19 @@
+.DS_Store
+
+# Backend
+backend/.env
+backend/dist/
+backend/node_modules/
+backend/coverage/
+
+# Flutter
+app/.dart_tool/
+app/.flutter-plugins
+app/.flutter-plugins-dependencies
+app/.packages
+app/build/
+app/ios/Pods/
+app/macos/Pods/
+
+# IDE
+.idea/

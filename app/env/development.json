@@ -1,0 +1,10 @@
+{
+  "APP_ENV": "development",
+  "API_BASE_URL": "http://localhost:3000/api",
+  "WS_BASE_URL": "http://localhost:3000/live",
+  "ENABLE_PREVIEW_AUTH": "true",
+  "GOOGLE_CLIENT_ID": "750736697142-rnp1909qhp8u9lpoa8fcqgd41iiu1aj7.apps.googleusercontent.com",
+  "GOOGLE_SERVER_CLIENT_ID": "750736697142-roejsg817h0a2u9am8km3saunch5hcej.apps.googleusercontent.com",
+  "APPLE_SERVICE_ID": "",
+  "APPLE_REDIRECT_URL": ""
+}

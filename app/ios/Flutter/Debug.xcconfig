@@ -1,0 +1,4 @@
+#include? "Pods/Target Support Files/Pods-Runner/Pods-Runner.debug.xcconfig"
+#include "Generated.xcconfig"
+
+GOOGLE_REVERSED_CLIENT_ID=com.googleusercontent.apps.750736697142-rnp1909qhp8u9lpoa8fcqgd41iiu1aj7

@@ -1,0 +1,17 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Margalia iOS",
+      "request": "launch",
+      "type": "dart",
+      "cwd": "${workspaceFolder}/app",
+      "program": "lib/main.dart",
+      "console": "terminal",
+      "flutterMode": "debug",
+      "toolArgs": [
+        "--dart-define-from-file=env/development.json"
+      ]
+    }
+  ]
+}
